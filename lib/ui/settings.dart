@@ -417,7 +417,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         const SizedBox(height: Gap.lg),
         Text(
           'Plania keeps everything on this phone. No account, no cloud, no tracking. '
-          'The only network use is checking GitHub for app updates.',
+          'The only network use is the check for app updates.',
           textAlign: TextAlign.center,
           style: BasaltType.caption.copyWith(color: p.textFaint),
         ),
