@@ -277,14 +277,21 @@ class _NoteEditorState extends ConsumerState<NoteEditor> {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(Gap.xl - 4, Gap.sm, Gap.xl - 4, Gap.xxxl),
           children: [
-            TextField(
+            ListenableBuilder(
+          listenable: _title,
+          builder: (_, _) => TextField(
+            textDirection: textDirectionFor(_title.text),
               controller: _title,
               autofocus: widget.note == null,
               textCapitalization: TextCapitalization.sentences,
               style: BasaltType.title.copyWith(color: p.text),
               decoration: plain.copyWith(hintText: 'Title'),
             ),
-            TextField(
+        ),
+            ListenableBuilder(
+          listenable: _body,
+          builder: (_, _) => TextField(
+            textDirection: textDirectionFor(_body.text),
               controller: _body,
               minLines: 4,
               maxLines: null,
@@ -293,6 +300,7 @@ class _NoteEditorState extends ConsumerState<NoteEditor> {
               style: BasaltType.body.copyWith(color: p.text, height: 1.5),
               decoration: plain.copyWith(hintText: 'Start writing'),
             ),
+        ),
             if (_items.isNotEmpty) const BSectionTitle('Checklist'),
             for (var i = 0; i < _items.length; i++)
               Row(

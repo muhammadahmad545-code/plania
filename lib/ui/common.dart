@@ -1,6 +1,8 @@
 import 'package:basalt/basalt.dart';
 import 'package:flutter/material.dart';
 
+import '../logic/rules.dart';
+
 /// Icon-only button with a label that TalkBack (and the UI tests) can find.
 class IconAction extends StatelessWidget {
   const IconAction({super.key, required this.icon, required this.label, required this.onPressed, this.color, this.size});
@@ -292,3 +294,68 @@ class AddButton extends StatelessWidget {
 
 Future<T?> push<T>(BuildContext context, Widget page) =>
     Navigator.of(context).push<T>(MaterialPageRoute<T>(builder: (_) => page));
+
+/// Right to left for text that starts with Urdu or Arabic letters, so Urdu notes and tasks read
+/// from the right even when they contain English words or numbers.
+TextDirection textDirectionFor(String text) {
+  for (final r in text.runes) {
+    if ((r >= 0x0600 && r <= 0x06FF) || (r >= 0x0750 && r <= 0x077F) || (r >= 0xFB50 && r <= 0xFEFF)) return TextDirection.rtl;
+    if ((r >= 0x41 && r <= 0x5A) || (r >= 0x61 && r <= 0x7A)) return TextDirection.ltr;
+  }
+  return TextDirection.ltr;
+}
+
+/// A custom repeat: every N days, weeks or months, or on chosen weekdays. Returns the stored value.
+Future<String?> pickCustomRepeat(BuildContext context, String current) {
+  final every = parseEvery(current);
+  final on = parseOnDays(current);
+  var byDays = on != null;
+  var n = every?.n ?? 2;
+  var unit = every?.unit ?? 'week';
+  final days = <int>{...?on};
+  return showFormSheet<String>(
+    context,
+    title: 'Custom repeat',
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, set) {
+        final p = ctx.basalt;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ChipWrap(children: [
+              BChip(label: 'Every few days, weeks or months', selected: !byDays, onTap: () => set(() => byDays = false)),
+              BChip(label: 'On chosen days', selected: byDays, onTap: () => set(() => byDays = true)),
+            ]),
+            const SizedBox(height: Gap.md),
+            if (!byDays) ...[
+              Row(children: [
+                IconButton(tooltip: 'Less', onPressed: n > 1 ? () => set(() => n--) : null, icon: const Icon(Icons.remove_circle_outline_rounded)),
+                Expanded(child: Text('Every $n', textAlign: TextAlign.center, style: BasaltType.heading.copyWith(color: p.text))),
+                IconButton(tooltip: 'More', onPressed: n < 99 ? () => set(() => n++) : null, icon: const Icon(Icons.add_circle_outline_rounded)),
+              ]),
+              ChipWrap(children: [
+                for (final u in const ['day', 'week', 'month'])
+                  BChip(label: n == 1 ? u : '${u}s', selected: unit == u, onTap: () => set(() => unit = u)),
+              ]),
+            ] else
+              ChipWrap(children: [
+                for (var d = 1; d <= 7; d++)
+                  BChip(
+                    label: kWeekdayShort[d - 1],
+                    selected: days.contains(d),
+                    onTap: () => set(() => days.contains(d) ? days.remove(d) : days.add(d)),
+                  ),
+              ]),
+            const SizedBox(height: Gap.lg),
+            BButton(
+              label: 'Use this repeat',
+              expand: true,
+              onPressed: byDays && days.isEmpty ? null : () => Navigator.pop(ctx, byDays ? onDaysValue(days) : everyValue(n, unit)),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}

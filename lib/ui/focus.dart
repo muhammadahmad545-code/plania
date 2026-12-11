@@ -7,10 +7,13 @@ import '../providers.dart';
 import '../services/reminders.dart';
 import 'common.dart';
 
+/// 25:00, or 1:30:00 for an hour or more.
 String fmtClock(Duration d) {
   final s = d.inSeconds;
-  final m = s ~/ 60;
-  return '${m.toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
+  final h = s ~/ 3600;
+  final m = (s % 3600) ~/ 60;
+  final sec = (s % 60).toString().padLeft(2, '0');
+  return h > 0 ? '$h:${m.toString().padLeft(2, '0')}:$sec' : '${m.toString().padLeft(2, '0')}:$sec';
 }
 
 int focusMinutesBetween(List<FocusSessionRow> sessions, DateTime from, DateTime to) => sessions
@@ -64,6 +67,33 @@ class FocusPage extends ConsumerWidget {
                   children: [
                     for (final m in const [15, 25, 45, 60])
                       BChip(label: '$m min', selected: timer.minutes == m, onTap: () => ref.read(focusTimerProvider).setMinutes(m)),
+                  ],
+                ),
+              // Any length, not only the common ones.
+              if (!timer.active)
+                Row(
+                  children: [
+                    IconButton(
+                      tooltip: '5 minutes less',
+                      onPressed: timer.minutes > 5 ? () => ref.read(focusTimerProvider).setMinutes(timer.minutes - 5) : null,
+                      icon: const Icon(Icons.remove_circle_outline_rounded),
+                    ),
+                    IconButton(
+                      tooltip: '1 minute less',
+                      onPressed: timer.minutes > 1 ? () => ref.read(focusTimerProvider).setMinutes(timer.minutes - 1) : null,
+                      icon: const Icon(Icons.remove_rounded),
+                    ),
+                    Expanded(child: Text('${timer.minutes} min', textAlign: TextAlign.center, style: BasaltType.heading.copyWith(color: p.text))),
+                    IconButton(
+                      tooltip: '1 minute more',
+                      onPressed: timer.minutes < 240 ? () => ref.read(focusTimerProvider).setMinutes(timer.minutes + 1) : null,
+                      icon: const Icon(Icons.add_rounded),
+                    ),
+                    IconButton(
+                      tooltip: '5 minutes more',
+                      onPressed: timer.minutes < 236 ? () => ref.read(focusTimerProvider).setMinutes(timer.minutes + 5) : null,
+                      icon: const Icon(Icons.add_circle_outline_rounded),
+                    ),
                   ],
                 ),
               const SizedBox(height: Gap.lg),

@@ -16,14 +16,46 @@ String priorityLabel(int p) => kPriorityLabels[p.clamp(0, kPriorityLabels.length
 /// Stored recurrence values ('none', 'daily', 'weekly', 'monthly' come from 1.x).
 const List<String> kRecurrences = ['none', 'daily', 'weekdays', 'weekly', 'monthly', 'yearly'];
 
-String recurrenceLabel(String r) => switch (r) {
-      'daily' => 'Daily',
-      'weekdays' => 'Weekdays',
-      'weekly' => 'Weekly',
-      'monthly' => 'Monthly',
-      'yearly' => 'Yearly',
-      _ => 'Never',
-    };
+const List<String> kWeekdayShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/// A custom repeat: every [n] days/weeks/months ('every:2:week'), or chosen weekdays ('on:1,3,5',
+/// Monday = 1). The simple values in [kRecurrences] stay as they were.
+({int n, String unit})? parseEvery(String r) {
+  final m = RegExp(r'^every:(\d{1,3}):(day|week|month)$').firstMatch(r);
+  if (m == null) return null;
+  final n = int.parse(m.group(1)!);
+  return n < 1 ? null : (n: n, unit: m.group(2)!);
+}
+
+List<int>? parseOnDays(String r) {
+  if (!r.startsWith('on:')) return null;
+  final days = r.substring(3).split(',').map(int.tryParse).whereType<int>().where((d) => d >= 1 && d <= 7).toSet().toList()..sort();
+  return days.isEmpty ? null : days;
+}
+
+String everyValue(int n, String unit) => 'every:$n:$unit';
+String onDaysValue(Iterable<int> days) => 'on:${(days.toSet().toList()..sort()).join(',')}';
+
+/// True for any value Plania understands (simple or custom).
+bool isValidRecurrence(String r) => kRecurrences.contains(r) || parseEvery(r) != null || parseOnDays(r) != null;
+
+String recurrenceLabel(String r) {
+  final every = parseEvery(r);
+  if (every != null) {
+    if (every.n == 1) return every.unit == 'day' ? 'Daily' : (every.unit == 'week' ? 'Weekly' : 'Monthly');
+    return 'Every ${every.n} ${every.unit}s';
+  }
+  final on = parseOnDays(r);
+  if (on != null) return on.length == 7 ? 'Daily' : 'On ${on.map((d) => kWeekdayShort[d - 1]).join(', ')}';
+  return switch (r) {
+    'daily' => 'Daily',
+    'weekdays' => 'Weekdays',
+    'weekly' => 'Weekly',
+    'monthly' => 'Monthly',
+    'yearly' => 'Yearly',
+    _ => 'Never',
+  };
+}
 
 /// [base] plus [months], clamped to the end of short months (Jan 31 -> Feb 28/29).
 DateTime addMonthsClamped(DateTime base, int months) {
@@ -36,6 +68,22 @@ DateTime addMonthsClamped(DateTime base, int months) {
 /// Next due date for a repeating task. Monthly/yearly clamp to the end of short months
 /// (Jan 31 -> Feb 28/29).
 DateTime nextDue(DateTime base, String recurrence) {
+  final every = parseEvery(recurrence);
+  if (every != null) {
+    return switch (every.unit) {
+      'day' => addDays(base, every.n),
+      'week' => addDays(base, 7 * every.n),
+      _ => addMonthsClamped(base, every.n),
+    };
+  }
+  final on = parseOnDays(recurrence);
+  if (on != null) {
+    var d = addDays(base, 1);
+    while (!on.contains(d.weekday)) {
+      d = addDays(d, 1);
+    }
+    return d;
+  }
   switch (recurrence) {
     case 'daily':
       return addDays(base, 1);

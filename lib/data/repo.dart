@@ -200,10 +200,10 @@ class LifeRepo {
   }
 
   /// "Snooze 10 min" from a reminder notification: moves the reminder, which reschedules it.
-  Future<ReminderOutcome> snoozeFromReminder(String taskId, DateTime now) async {
+  Future<ReminderOutcome> snoozeFromReminder(String taskId, DateTime now, {Duration by = kSnooze}) async {
     final outcome = reminderOutcome(await task(taskId));
     if (outcome == ReminderOutcome.apply) {
-      await saveTask(TasksCompanion(reminderAt: Value(now.add(kSnooze))), id: taskId);
+      await saveTask(TasksCompanion(reminderAt: Value(now.add(by))), id: taskId);
     }
     return outcome;
   }

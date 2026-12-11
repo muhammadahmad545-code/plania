@@ -310,7 +310,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
     }
     if (t != null) {
       _priority = t.priority.clamp(0, 3);
-      _recurrence = kRecurrences.contains(t.recurrence) ? t.recurrence : 'none';
+      _recurrence = isValidRecurrence(t.recurrence) ? t.recurrence : 'none';
       final r = t.reminderAt;
       final base = _reminderBase();
       if (r != null && base != null) {
@@ -434,20 +434,28 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
         if (_editing) IconAction(icon: Icons.delete_outline_rounded, label: 'Delete task', onPressed: _delete),
       ],
       children: [
-        TextField(
+        ListenableBuilder(
+          listenable: _title,
+          builder: (_, _) => TextField(
+            textDirection: textDirectionFor(_title.text),
           controller: _title,
           autofocus: !_editing,
           textCapitalization: TextCapitalization.sentences,
           textInputAction: TextInputAction.next,
           decoration: const InputDecoration(labelText: 'Title'),
         ),
+        ),
         const SizedBox(height: Gap.md),
-        TextField(
+        ListenableBuilder(
+          listenable: _notes,
+          builder: (_, _) => TextField(
+            textDirection: textDirectionFor(_notes.text),
           controller: _notes,
           minLines: 2,
           maxLines: 6,
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(labelText: 'Notes (optional)'),
+        ),
         ),
         const FieldLabel('Category'),
         ChipWrap(
@@ -524,6 +532,14 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
           children: [
             for (final r in kRecurrences)
               BChip(label: recurrenceLabel(r), selected: _recurrence == r, onTap: () => setState(() => _recurrence = r)),
+            BChip(
+              label: kRecurrences.contains(_recurrence) ? 'Custom…' : recurrenceLabel(_recurrence),
+              selected: !kRecurrences.contains(_recurrence),
+              onTap: () async {
+                final v = await pickCustomRepeat(context, _recurrence);
+                if (v != null && mounted) setState(() => _recurrence = v);
+              },
+            ),
           ],
         ),
         const FieldLabel('Reminder'),

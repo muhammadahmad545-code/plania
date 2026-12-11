@@ -186,13 +186,20 @@ class _JournalEditorState extends ConsumerState<JournalEditor> {
           ],
         ),
         const SizedBox(height: Gap.lg),
-        TextField(
+        ListenableBuilder(
+          listenable: _title,
+          builder: (_, _) => TextField(
+            textDirection: textDirectionFor(_title.text),
           controller: _title,
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(labelText: 'Title (optional)'),
         ),
+        ),
         const SizedBox(height: Gap.md),
-        TextField(
+        ListenableBuilder(
+          listenable: _body,
+          builder: (_, _) => TextField(
+            textDirection: textDirectionFor(_body.text),
           controller: _body,
           autofocus: widget.entry == null,
           minLines: 8,
@@ -200,6 +207,7 @@ class _JournalEditorState extends ConsumerState<JournalEditor> {
           keyboardType: TextInputType.multiline,
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(hintText: 'What happened today? What are you grateful for?', alignLabelWithHint: true),
+        ),
         ),
       ],
     );

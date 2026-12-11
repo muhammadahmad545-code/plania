@@ -18,14 +18,14 @@ Future<void> onReminderAction(NotificationResponse response) async {
   DartPluginRegistrant.ensureInitialized();
   final taskId = taskIdFromPayload(response.payload);
   final action = response.actionId;
-  if (taskId == null || (action != kActionMarkDone && action != kActionSnooze)) return;
+  if (taskId == null || (action != kActionMarkDone && action != kActionSnooze && action != kActionSnoozeHour)) return;
   final db = AppDatabase();
   try {
     final repo = LifeRepo(db, Reminders.instance);
     if (action == kActionMarkDone) {
       await repo.markDoneFromReminder(taskId);
     } else {
-      await repo.snoozeFromReminder(taskId, DateTime.now());
+      await repo.snoozeFromReminder(taskId, DateTime.now(), by: action == kActionSnoozeHour ? kSnoozeHour : kSnooze);
     }
   } catch (e) {
     debugPrint('reminder action failed: $e');

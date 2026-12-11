@@ -8,6 +8,14 @@ An offline personal organizer for Android, part of the Basalt app suite. Tasks, 
 habits, journal, expenses, goals and a focus timer in one calm app. No account, no cloud: everything
 stays on the phone.
 
+## What's new in 2.5
+
+- **Repeat a task any way you like:** besides daily, weekdays, weekly, monthly and yearly, *Custom…* sets every N days, weeks or months (every 2 weeks, every 3 days…) or chosen weekdays (Mon, Wed, Fri).
+- **Focus for any length:** step the timer a minute or five at a time instead of only 15, 25, 45 or 60 minutes; sessions of an hour or more count down as 1:30:00.
+- **Urdu reads right to left:** task titles and notes, notes, and journal entries switch to right-to-left as soon as you type in Urdu, even with English words mixed in.
+- **Snooze for an hour** straight from a task reminder, next to Snooze 10 min.
+- **Undo messages leave by themselves** after 5 seconds and can be swiped away left or right.
+
 ## What's new in 2.4
 
 - **Updates keep going in the background:** after you tap Update you can leave the app or let the phone sleep; the download continues (with progress in the notification shade) and the app shows **Install update** when you come back. A notification says when it is ready.

@@ -371,3 +371,20 @@ shot e2e-update-install
 if adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | grep -qiE "packageinstaller|UnknownApp|ManageAppExternalSources|settings"; then pass "Install update hands over to Android"; else fail "Install update hands over to Android"; fi
 adb shell input keyevent 4; sleep 2
 alive || fail "app died during the update checks"
+
+# --- 2.5: a custom repeat (every 2 weeks) on a task --------------------------------------------
+adb shell am force-stop "$PKG"; sleep 2
+launch; sleep 6
+tap_text "Tasks"; sleep 2
+tap_text "New task"; sleep 2
+tap_class EditText 0; type_text "Gym session"; hide_keyboard
+for i in 1 2 3; do has_text "Custom…" && break; swipe_up; done
+tap_text "Custom…"; sleep 2
+expect "Custom repeat" 8 "the custom repeat sheet opens"
+shot e2e-custom-repeat
+tap_text "Use this repeat"; sleep 2
+expect "Every 2 weeks" 5 "the custom repeat is chosen"
+tap_text "Save"; sleep 3
+expect "Repeats every 2 weeks" 10 "the task shows its custom repeat"
+shot e2e-custom-repeat-saved
+alive || fail "app died during the 2.5 checks"

@@ -5,7 +5,9 @@ import '../data/database.dart';
 
 const String kActionMarkDone = 'mark_done';
 const String kActionSnooze = 'snooze';
+const String kActionSnoozeHour = 'snooze_hour';
 const Duration kSnooze = Duration(minutes: 10);
+const Duration kSnoozeHour = Duration(hours: 1);
 
 /// Reminder payloads are `task:<id>`.
 String reminderPayload(String taskId) => 'task:$taskId';

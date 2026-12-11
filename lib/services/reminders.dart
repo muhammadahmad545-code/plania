@@ -37,6 +37,7 @@ class Reminders implements ReminderScheduler {
       actions: [
         AndroidNotificationAction(kActionMarkDone, 'Mark done'),
         AndroidNotificationAction(kActionSnooze, 'Snooze 10 min'),
+        AndroidNotificationAction(kActionSnoozeHour, '1 hour'),
       ],
     ),
   );
