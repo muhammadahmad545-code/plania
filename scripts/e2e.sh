@@ -383,8 +383,10 @@ tap_text "Custom…"; sleep 2
 expect "Custom repeat" 8 "the custom repeat sheet opens"
 shot e2e-custom-repeat
 tap_text "Use this repeat"; sleep 2
-expect "Every 2 weeks" 5 "the custom repeat is chosen"
+shot e2e-custom-repeat-chosen
+# The editor and the task list are taller than the CI screen: look with screen-relative swipes.
+if swipe_to "Every 2 weeks"; then pass "the custom repeat is chosen"; else fail "the custom repeat is chosen (did not see 'Every 2 weeks')"; fi
 tap_text "Save"; sleep 3
-expect "Repeats every 2 weeks" 10 "the task shows its custom repeat"
+if swipe_to "Repeats every 2 weeks"; then pass "the task shows its custom repeat"; else fail "the task shows its custom repeat (did not see 'Repeats every 2 weeks')"; shot fail-custom-repeat-list; fi
 shot e2e-custom-repeat-saved
 alive || fail "app died during the 2.5 checks"
