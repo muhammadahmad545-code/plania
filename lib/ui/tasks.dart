@@ -536,6 +536,9 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
               label: kRecurrences.contains(_recurrence) ? 'Custom…' : recurrenceLabel(_recurrence),
               selected: !kRecurrences.contains(_recurrence),
               onTap: () async {
+                // Drop the title's focus first, so the keyboard does not pop back up over the
+                // form when the sheet closes.
+                FocusManager.instance.primaryFocus?.unfocus();
                 final v = await pickCustomRepeat(context, _recurrence);
                 if (v != null && mounted) setState(() => _recurrence = v);
               },
