@@ -347,7 +347,8 @@ shot e2e-update-downloading
 # On CI's fast network the download can finish within a second, so either state counts as started.
 if has_text "Downloading"; then
   pass "tapping Update starts the download"
-  if has_text "continues in the background"; then pass "the card says the download continues in the background"; else fail "the card says the download continues in the background"; fi
+  # The download can finish between two screen reads; then the card already says it is ready.
+  if has_text "continues in the background" || has_text "ready to install"; then pass "the card says the download continues in the background"; else fail "the card says the download continues in the background"; fi
 elif has_text "ready to install"; then
   pass "tapping Update starts the download (already finished)"
 elif adb shell dumpsys notification --noredact 2>/dev/null | grep -q "Updating"; then
