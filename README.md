@@ -1,74 +1,47 @@
-<p align="center"><img src="assets/logo.png" width="112" alt="Plania logo"></p>
+<p align="center"><img src="assets/logo.png" width="112" alt="Plania icon"></p>
 
-# Plania
+<h1 align="center">Plania</h1>
 
-*Renamed from **LifeOS** in 2.0.1.*
+<p align="center"><b>Your whole day in one Android app. No account, no cloud, no ads.</b><br>
+Tasks, notes, calendar, habits, journal, expenses, goals and a focus timer, all stored on the phone and working without internet.</p>
 
-An offline personal organizer for Android, part of the Basalt app suite. Tasks, notes, calendar,
-habits, journal, expenses, goals and a focus timer in one calm app. No account, no cloud: everything
-stays on the phone.
+<p align="center">
+<a href="https://github.com/muhammadahmad545-code/plania/releases/latest"><img src="https://img.shields.io/github/v/release/muhammadahmad545-code/plania?label=Download%20APK&style=for-the-badge&color=7c3aed" alt="Download the latest APK"></a>
+<a href="https://github.com/muhammadahmad545-code/plania/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/muhammadahmad545-code/plania/build.yml?branch=main&style=for-the-badge&label=build%20and%20tests" alt="Build and test status"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7c3aed?style=for-the-badge" alt="MIT licence"></a>
+</p>
 
-## What's new in 2.5
+<p align="center">
+<img src="docs/screenshots/home.png" width="24%" alt="Home: tasks due today, habits and the schedule">
+<img src="docs/screenshots/calendar.png" width="24%" alt="Month calendar with the day's events and tasks">
+<img src="docs/screenshots/expenses.png" width="24%" alt="Monthly spending with a six-month trend and budgets">
+<img src="docs/screenshots/tasks-dark.png" width="24%" alt="Tasks by category, in the dark theme">
+</p>
+<p align="center"><sub>Real screens from an Android emulator, filled with made-up data.</sub></p>
 
-- **Repeat a task any way you like:** besides daily, weekdays, weekly, monthly and yearly, *Custom…* sets every N days, weeks or months (every 2 weeks, every 3 days…) or chosen weekdays (Mon, Wed, Fri).
-- **Focus for any length:** step the timer a minute or five at a time instead of only 15, 25, 45 or 60 minutes; sessions of an hour or more count down as 1:30:00.
-- **Urdu reads right to left:** task titles and notes, notes, and journal entries switch to right-to-left as soon as you type in Urdu, even with English words mixed in.
-- **Snooze for an hour** straight from a task reminder, next to Snooze 10 min.
-- **Undo messages leave by themselves** after 5 seconds and can be swiped away left or right.
+## Why it is interesting
 
-## What's new in 2.4
+- **Eight tools that know about each other.** Home puts due tasks, habits, events and focus time on one screen, one search covers everything, and the lines of a note can become tasks.
+- **Repeats that stay right.** Rent on the 31st goes to 28 February and back to 31 March, a snooze moves one reminder and not the next ones, and finishing a late task skips the rounds you missed. All of it is covered by unit tests.
+- **Works without opening it.** Reminders with *Mark done* and *Snooze* buttons, a home-screen widget, a Quick Settings tile and launcher shortcuts.
+- **Private by design.** The only network use is the update check. Data stays out of Android's cloud backup, backups can be encrypted with AES-256-GCM, and an optional app lock uses your fingerprint, face or PIN.
+- **Tested like a person would use it.** Every code change runs 71 unit and widget tests, then installs the app on an emulator and walks through tasks, reminders, notes, habits, expenses, backups, the tile and shortcuts, and a real update download.
 
-- **Updates keep going in the background:** after you tap Update you can leave the app or let the phone sleep; the download continues (with progress in the notification shade) and the app shows **Install update** when you come back. A notification says when it is ready.
-- **Simpler Updates section:** *Check for updates* shows your version and the app's size, with a proper Check button. The update card shows short release notes before you download and a clear Ready to install step.
+## Install
 
-## What's new in 2.3
+1. Download **`plania-<version>-arm64-v8a.apk`** from the [latest release](https://github.com/muhammadahmad545-code/plania/releases/latest). It fits almost every phone from the last several years; `armeabi-v7a` is for older 32-bit phones.
+2. Open it and allow the install.
+3. Add your first task. There is nothing to sign up for.
 
-- **Appearance, your way:** Settings → Appearance. Theme (system, light, dark), 12 accent colours or any colour from the picker, background tone (neutral, warm, cool, tinted, pure black), font (Inter, Manrope, Space Grotesk, Lora or the system font), text size and bold text, density, corner shape, depth (flat, soft shadows or glass), navigation bar style and animations.
-- **Live preview:** the screen redraws itself with your choices before you press Apply; Reset to default is one tap away. Custom colours are adjusted just enough to stay readable in both themes.
-
-## What's new in 2.2
-
-Everything TaskNote did now lives in Plania:
-
-- **Task categories**: Personal, Work, Grocery, School and General. Pick one in the task editor;
-  the Tasks tab shows each category with its open count and filters by it, together with a
-  filter box. Rows show their category.
-- **Reminder buttons**: reminders have **Mark done** (completes the task, schedules the next round of
-  a repeating one, clears the notification) and **Snooze 10 min**. Both work without opening the
-  app; an old notification for a task that is already done changes nothing. Tapping the reminder
-  opens the task.
-- **Swipe on a task**: right to complete, left to delete. Both have Undo; an undone delete comes back
-  with its subtasks and reminder.
-- **Notes**: Share sends the title, text and checklist to any app. Turn into tasks makes an open task
-  from every line (and every unchecked checklist item), after confirming the count.
-- **Task insights** (chart icon on Tasks, or More): done today, the streak of days with at least one
-  task done, this week's completion rate, overdue tasks, the last 7 days as bars, and open tasks
-  by category. Completed tasks from before 2.2 are counted from their last change. Completion
-  history is in backups; older backups rebuild it on import.
-
-## What's new in 2.1
-
-- **New logo**: an open planner with spiral rings, a check mark and a bookmark ribbon.
-- **Today widget** for the home screen: tasks due today with the first three titles, habits done out
-  of the total, and the next event. It updates as soon as you change something in the app, and on its
-  own at midnight and when an event ends. While the app lock is on it shows counts and times only.
-- **New task tile** in Quick Settings: opens the task editor from anywhere.
-- **Launcher shortcuts** (long-press the icon): New task, New note, Start focus.
-- **Recurring expenses and income**: mark an entry as repeating weekly or monthly (rent, salary,
-  subscriptions). Each occurrence is added on its day, and missed ones are caught up when you open
-  Plania, never twice. Expenses > Recurring lists them; tap one to pause, resume or delete it.
-- **Encrypted backups**: Export backup asks for a passphrase (or skip it). The file is encrypted
-  with AES-256-GCM, with the key derived by PBKDF2-HMAC-SHA256 (210,000 rounds, random salt). Import
-  recognises an encrypted file and asks for the passphrase; a wrong one changes nothing. Plain
-  backups from 2.0 still import.
+New versions are offered inside the app. See the [changelog](CHANGELOG.md) for what changed.
 
 ## Features
 
 - **Home**: today at a glance. Tasks due today and overdue, habit check-offs, today's events, focus minutes.
-- **Tasks**: categories, due date and time, priority, repeat (daily, weekdays, weekly, monthly, yearly),
+- **Tasks**: categories, due date and time, priority, repeat (daily to yearly, every N days, weeks or months, or chosen weekdays),
   reminders with Mark done and Snooze, subtasks, swipe to complete or delete with Undo. Open / Today /
-  Upcoming / Done views with category and text filters. Completing a repeating task creates the next one
-  (undo removes it). Task insights.
+  Upcoming / Done views with category and text filters. Completing a repeating task creates the next one with
+  its subtasks (undo removes it). Task insights.
 - **Reminders**: local notifications with exact alarms when allowed (inexact fallback), restored after a reboot.
 - **Notes**: title, text and checklists, pinning, search, share, turn lines into tasks.
 - **Calendar**: month grid with markers, day agenda with events and due tasks, all-day and multi-day events.
@@ -77,10 +50,10 @@ Everything TaskNote did now lives in Plania:
 - **Expenses**: expenses and income by category, monthly totals, a 6-month trend, per-category budgets,
   weekly or monthly recurring entries that can be paused.
 - **Goals**: target date, milestones that drive progress (or manual progress).
-- **Focus timer**: 15/25/45/60 minute sessions that survive the app closing, with an end-of-session notification.
+- **Focus timer**: sessions of any length that survive the app closing, with an end-of-session notification.
 - **Search** across everything.
 - **Assistant**: a rule-based helper that answers questions about your own data (plan my day, overdue,
-  week ahead, spending, habit streaks, goals, focus, mood). It runs on the device, with no internet.
+  week ahead, spending, habit streaks, goals, focus, mood). It matches keywords and runs on the device, with no internet and no AI model.
 - **Settings**: System/Light/Dark theme, currency symbol, notification status, optional app lock
   (fingerprint, face or phone PIN), quick access help, backup export (optionally encrypted) and import, updates.
 - **Quick access**: the Today widget, the New task Quick Settings tile and launcher shortcuts.
@@ -91,7 +64,7 @@ Flutter, Riverpod, Drift (SQLite), flutter_local_notifications, local_auth, file
 (pure-Dart AES-GCM and PBKDF2), a little Kotlin for the widget, tile and shortcuts, and the shared
 [`basalt`](https://github.com/muhammadahmad545-code/basalt-flutter) package for the design system and updater.
 
-## Permissions — and why
+## Permissions, and why
 
 | Permission | Why |
 |---|---|
@@ -99,7 +72,7 @@ Flutter, Riverpod, Drift (SQLite), flutter_local_notifications, local_auth, file
 | Biometric | The optional app lock (fingerprint, face or phone PIN) |
 | Internet, install packages | Checking GitHub for updates and installing them; nothing else goes online |
 
-The widget, the tile and the shortcuts need no extra permission. Version 2.1 adds none.
+The widget, the tile and the shortcuts need no extra permission.
 
 ## Honest limits
 
@@ -108,12 +81,11 @@ The widget, the tile and the shortcuts need no extra permission. Version 2.1 add
   in the background while the app is closed.
 - Pausing a recurring entry skips the occurrences that fall while it is paused; resuming does not
   add them later.
-- The widget keeps a snapshot for today and tomorrow. If Plania is not opened for more than a day it
-  says so and asks you to open the app.
+- The widget keeps a snapshot for seven days. If Plania is not opened for longer than that, it asks you to open
+  the app.
 - A forgotten backup passphrase cannot be recovered. Unencrypted backups are plain JSON that anyone
   with the file can read.
-- Reminder buttons run in the background; if Plania is open at the time, its lists catch up when
-  you return to it.
+- Reminder buttons run in the background; Plania's lists and the widget catch up the next time you open the app.
 - Insights only know when a task was completed from 2.2 on; earlier completions use the time the
   task was last changed.
 - Adding the tile from Settings needs Android 13+, and pinning the widget depends on the launcher;
@@ -121,25 +93,37 @@ The widget, the tile and the shortcuts need no extra permission. Version 2.1 add
 
 ## Updates
 
-On every launch (and when resumed after 15 minutes) the app checks this repo's GitHub releases. When a
-newer version exists, Home shows a card that downloads the APK for the phone's ABI, verifies its SHA-256
-and opens the installer. Settings > Updates checks by hand.
+When Plania opens (and again after 15 minutes in the background) it checks this repository's GitHub releases. When a
+newer version exists, Home shows a card that downloads the APK for the phone's processor, verifies its SHA-256 and
+opens Android's installer. Settings → Updates checks on demand.
 
 ## Build
 
 ```bash
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs   # Drift code generation
+flutter analyze
 flutter test
 flutter build apk --release --split-per-abi
 ```
 
-CI (`.github/workflows/build.yml`) runs analysis and tests, builds the APKs, and runs an emulator smoke
-test with end-to-end checks (`scripts/smoke.sh`, `scripts/e2e.sh`). Tags `v*` publish a release, signed
-with the suite key from repository secrets.
+CI (`.github/workflows/build.yml`) runs analysis and tests, builds the APKs, and runs an emulator smoke test with
+end-to-end checks (`scripts/smoke.sh`, `scripts/e2e.sh`). Tags `v*` publish a release, signed with the suite key from
+repository secrets. The screenshots above come from `tool/demo_main.dart`, which is not part of the app.
 
-## Upgrading from 1.x
+Plania was called **LifeOS** before 2.0.1, and its package name is still `dev.basalt.lifeos`.
 
-1.x was `com.example.lifeos_ai` with local accounts. 2.0 is `dev.basalt.lifeos`, single-user. The
-database migration (schema 5) keeps all rows, assigns them to the local user, rebuilds habit history from
-the old streak counters and drops the old accounts table.
+## Part of Basalt
+
+Plania belongs to **Basalt**, a family of offline Android apps that share one design and one update system:
+[Relay](https://github.com/muhammadahmad545-code/relay) ·
+[Autopilot](https://github.com/muhammadahmad545-code/autopilot) ·
+[Notivault](https://github.com/muhammadahmad545-code/notivault) ·
+[Scanly](https://github.com/muhammadahmad545-code/scanly) ·
+[Gymdesk](https://github.com/muhammadahmad545-code/gymdesk) ·
+[Clocked](https://github.com/muhammadahmad545-code/clocked) ·
+[Nearchat](https://github.com/muhammadahmad545-code/nearchat)
+
+## Licence
+
+[MIT](LICENSE)
