@@ -19,6 +19,11 @@ class Tasks extends Table {
   BoolColumn get isRecurring => boolean().withDefault(const Constant(false))();
   TextColumn get recurrence => text().withDefault(const Constant('none'))();
   DateTimeColumn get reminderAt => dateTime().nullable()();
+  // The reminder as it was set, while [reminderAt] is a snooze. Added in schema 8.
+  DateTimeColumn get snoozedFrom => dateTime().nullable()();
+  // The day of the month a monthly or yearly task was set up with, kept through short months.
+  // Added in schema 8.
+  IntColumn get repeatDay => integer().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 

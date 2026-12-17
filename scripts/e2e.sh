@@ -239,6 +239,8 @@ wait_for "Today" 20
 TILE="$PKG/$PKG.NewTaskTileService"
 adb shell cmd statusbar add-tile "$TILE" >/dev/null 2>&1; sleep 1
 adb logcat -c
+# Android ignores a click on a tile it has not loaded yet: open the panel first.
+adb shell cmd statusbar expand-settings >/dev/null 2>&1; sleep 4
 adb shell cmd statusbar click-tile "$TILE" >/dev/null 2>&1; sleep 4
 adb shell cmd statusbar collapse >/dev/null 2>&1; sleep 2
 shot e2e-tile
@@ -339,39 +341,52 @@ if has_text "each time"; then fail "no 'checks each time' text"; else pass "no '
 if has_text "Release notes"; then fail "no release-notes row"; else pass "no release-notes row"; fi
 
 open_with_update_test
-expect "is available" 40 "the update card offers the latest version"
-shot e2e-update-available
-if has_text "Full Changelog"; then fail "release notes are cleaned"; else pass "release notes are cleaned"; fi
-tap_text "Update"; sleep 1
-shot e2e-update-downloading
-# On CI's fast network the download can finish within a second, so either state counts as started.
-if has_text "Downloading"; then
-  pass "tapping Update starts the download"
-  # The download can finish between two screen reads; then the card already says it is ready.
-  if has_text "continues in the background" || has_text "ready to install"; then pass "the card says the download continues in the background"; else fail "the card says the download continues in the background"; fi
-elif has_text "ready to install"; then
-  pass "tapping Update starts the download (already finished)"
-elif adb shell dumpsys notification --noredact 2>/dev/null | grep -q "Updating"; then
-  pass "tapping Update starts the download (progress in the notification shade)"
+# GitHub's API sometimes rate-limits the shared CI address. The card stays quiet then, so ask in Settings.
+# Only that exact answer skips the download; any other update problem still fails.
+update_rate_limited() {
+  tap_text "Settings"; sleep 2
+  swipe_to "Check for updates" >/dev/null; tap_text "Check"
+  wait_contains "Too many update checks right now" 5
+}
+if ! wait_contains "is available" 20 && update_rate_limited; then
+  shot e2e-update-rate-limited
+  echo "::warning title=Update test skipped::GitHub rate-limited this runner, so the update download was not tested in this run."
+  echo "E2E SKIP: update download (GitHub rate-limited this runner)"
 else
-  fail "tapping Update starts the download"; shot fail-update-start
+  expect "is available" 40 "the update card offers the latest version"
+  shot e2e-update-available
+  if has_text "Full Changelog"; then fail "release notes are cleaned"; else pass "release notes are cleaned"; fi
+  tap_text "Update"; sleep 1
+  shot e2e-update-downloading
+  # On CI's fast network the download can finish within a second, so either state counts as started.
+  if has_text "Downloading"; then
+    pass "tapping Update starts the download"
+    # The download can finish between two screen reads; then the card already says it is ready.
+    if has_text "continues in the background" || has_text "ready to install"; then pass "the card says the download continues in the background"; else fail "the card says the download continues in the background"; fi
+  elif has_text "ready to install"; then
+    pass "tapping Update starts the download (already finished)"
+  elif adb shell dumpsys notification --noredact 2>/dev/null | grep -q "Updating"; then
+    pass "tapping Update starts the download (progress in the notification shade)"
+  else
+    fail "tapping Update starts the download"; shot fail-update-start
+  fi
+  if has_text "Full Changelog"; then fail "no release notes while downloading"; else pass "no release notes while downloading"; fi
+  # Leave the app and let the phone sleep while it downloads.
+  adb shell input keyevent 3; sleep 2
+  adb shell input keyevent 223; sleep 25
+  adb shell input keyevent 224; sleep 2
+  adb shell wm dismiss-keyguard >/dev/null 2>&1; adb shell input keyevent 82; sleep 2
+  if adb shell dumpsys notification --noredact 2>/dev/null | grep -q "Update ready"; then pass "a notification says the update is ready"; else echo "note: no 'Update ready' notification seen (notifications may be off on this emulator)"; fi
+  launch; sleep 6
+  expect "Install update" 60 "after leaving the app and sleeping, the update is ready to install"
+  expect_not "Update problem" 1 "no error or Retry after the phone slept"
+  shot e2e-update-ready
+  tap_text "Install update"; sleep 4
+  shot e2e-update-install
+  if adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | grep -qiE "packageinstaller|UnknownApp|ManageAppExternalSources|settings"; then pass "Install update hands over to Android"; else fail "Install update hands over to Android"; fi
+  adb shell input keyevent 4; sleep 2
+  alive || fail "app died during the update checks"
 fi
-if has_text "Full Changelog"; then fail "no release notes while downloading"; else pass "no release notes while downloading"; fi
-# Leave the app and let the phone sleep while it downloads.
-adb shell input keyevent 3; sleep 2
-adb shell input keyevent 223; sleep 25
-adb shell input keyevent 224; sleep 2
-adb shell wm dismiss-keyguard >/dev/null 2>&1; adb shell input keyevent 82; sleep 2
-if adb shell dumpsys notification --noredact 2>/dev/null | grep -q "Update ready"; then pass "a notification says the update is ready"; else echo "note: no 'Update ready' notification seen (notifications may be off on this emulator)"; fi
-launch; sleep 6
-expect "Install update" 60 "after leaving the app and sleeping, the update is ready to install"
-expect_not "Update problem" 1 "no error or Retry after the phone slept"
-shot e2e-update-ready
-tap_text "Install update"; sleep 4
-shot e2e-update-install
-if adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | grep -qiE "packageinstaller|UnknownApp|ManageAppExternalSources|settings"; then pass "Install update hands over to Android"; else fail "Install update hands over to Android"; fi
-adb shell input keyevent 4; sleep 2
-alive || fail "app died during the update checks"
 
 # --- 2.5: a custom repeat (every 2 weeks) on a task --------------------------------------------
 adb shell am force-stop "$PKG"; sleep 2
@@ -391,3 +406,35 @@ tap_text "Save"; sleep 3
 if swipe_to "Repeats every 2 weeks"; then pass "the task shows its custom repeat"; else fail "the task shows its custom repeat (did not see 'Repeats every 2 weeks')"; shot fail-custom-repeat-list; fi
 shot e2e-custom-repeat-saved
 alive || fail "app died during the 2.5 checks"
+
+# --- 2.5.1: unsaved changes, a decimal comma, and a note kept when Android closes the app --------
+adb shell am force-stop "$PKG"; sleep 2
+launch; sleep 6
+tap_text "More"; sleep 2
+tap_text "Journal"; sleep 2
+tap_text "New entry"; sleep 2
+type_text "A long day"; hide_keyboard
+back; sleep 1
+expect "Discard changes?" 5 "leaving an unsaved journal entry asks first"
+shot e2e-discard
+tap_text "Discard"; sleep 2
+expect_not "Discard changes?" 2 "Discard leaves the editor"
+back; sleep 1
+tap_text "Expenses"; sleep 2
+tap_text "Add expense"; sleep 2
+tap_class EditText 0; type_text "7,25"
+tap_class EditText 1; type_text "Tea"; hide_keyboard
+tap_text "Save"; sleep 2
+expect "1,219.75" 10 "7,25 is saved as 7.25, not 725"
+shot e2e-decimal-comma
+back; sleep 1
+tap_text "Notes"; sleep 2
+tap_text "New note"; sleep 2
+type_text "Half written"; sleep 1
+adb shell input keyevent 3; sleep 3
+adb shell am force-stop "$PKG"; sleep 2
+launch; sleep 6
+tap_text "Notes"; sleep 2
+expect "Half written" 10 "an unfinished note survives the app being closed"
+shot e2e-note-kept
+alive || fail "app died during the 2.5.1 checks"

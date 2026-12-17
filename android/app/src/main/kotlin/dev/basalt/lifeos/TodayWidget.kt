@@ -18,7 +18,7 @@ import java.util.Locale
 
 /**
  * "Today" home-screen widget: tasks due today (and the first three titles), habits done out of
- * the total, and the next calendar event. The app sends a snapshot for today and tomorrow
+ * the total, and the next calendar event. The app sends a snapshot for the next seven days
  * whenever its data changes; the widget re-renders itself at midnight and when the shown event
  * ends, so it stays right without the app running. Tapping it opens Plania.
  */

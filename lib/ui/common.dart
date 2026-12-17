@@ -1,4 +1,5 @@
 import 'package:basalt/basalt.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../logic/rules.dart';
@@ -107,8 +108,9 @@ class SubPage extends StatelessWidget {
   }
 }
 
-/// Form screen: app bar with a title and a primary action, scrollable fields.
-class EditorScaffold extends StatelessWidget {
+/// Form screen: app bar with a title and a primary action, scrollable fields. Going back with
+/// unsaved changes asks first.
+class EditorScaffold extends StatefulWidget {
   const EditorScaffold({
     super.key,
     required this.title,
@@ -116,6 +118,7 @@ class EditorScaffold extends StatelessWidget {
     this.onSave,
     this.saveLabel = 'Save',
     this.actions = const [],
+    required this.values,
   });
 
   final String title;
@@ -124,25 +127,61 @@ class EditorScaffold extends StatelessWidget {
   final String saveLabel;
   final List<Widget> actions;
 
+  /// What the form holds right now. Compared with what it held when it opened.
+  final List<Object?> Function() values;
+
+  @override
+  State<EditorScaffold> createState() => _EditorScaffoldState();
+}
+
+class _EditorScaffoldState extends State<EditorScaffold> {
+  late final List<Object?> _opened;
+
+  @override
+  void initState() {
+    super.initState();
+    _opened = widget.values();
+  }
+
+  Future<void> _leave() async {
+    if (!listEquals(_opened, widget.values())) {
+      final ok = await bConfirm(
+        context,
+        title: 'Discard changes?',
+        message: 'What you changed here has not been saved.',
+        confirmLabel: 'Discard',
+        danger: true,
+      );
+      if (!ok || !mounted) return;
+    }
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        actions: [
-          ...actions,
-          if (onSave != null)
-            Padding(
-              padding: const EdgeInsets.only(right: Gap.sm),
-              child: TextButton(onPressed: onSave, child: Text(saveLabel)),
-            ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, Gap.xxxl),
-          children: children,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(widget.title),
+          actions: [
+            ...widget.actions,
+            if (widget.onSave != null)
+              Padding(
+                padding: const EdgeInsets.only(right: Gap.sm),
+                child: TextButton(onPressed: widget.onSave, child: Text(widget.saveLabel)),
+              ),
+          ],
+        ),
+        body: SafeArea(
+          top: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, Gap.xxxl),
+            children: widget.children,
+          ),
         ),
       ),
     );

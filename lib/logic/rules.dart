@@ -57,23 +57,42 @@ String recurrenceLabel(String r) {
   };
 }
 
-/// [base] plus [months], clamped to the end of short months (Jan 31 -> Feb 28/29).
-DateTime addMonthsClamped(DateTime base, int months) {
+/// [base] plus [months], clamped to the end of short months (Jan 31 -> Feb 28/29). [dayOfMonth]
+/// is the day to aim for when [base] was itself clamped (Feb 28 -> Mar 31).
+DateTime addMonthsClamped(DateTime base, int months, {int? dayOfMonth}) {
   final first = DateTime(base.year, base.month + months);
   final lastDay = DateTime(first.year, first.month + 1, 0).day;
-  final day = base.day > lastDay ? lastDay : base.day;
+  final wanted = dayOfMonth ?? base.day;
+  final day = wanted > lastDay ? lastDay : wanted;
   return DateTime(first.year, first.month, day, base.hour, base.minute);
+}
+
+/// True for repeats that fall on a day of the month (monthly, yearly, every N months).
+bool repeatsByMonth(String r) => r == 'monthly' || r == 'yearly' || parseEvery(r)?.unit == 'month';
+
+/// Due date of the round after [due], skipping rounds whose day is already over, so finishing a
+/// task that is a week late does not create another late one. [repeatDay] is the day of the month
+/// the task was set up with, which keeps "the 31st" on the 31st after a short month.
+DateTime nextRound(DateTime due, String recurrence, DateTime now, {int? repeatDay}) {
+  final day = repeatDay ?? due.day;
+  var d = nextDue(due, recurrence, repeatDay: day);
+  while (daysBetween(now, d) < 0 && d.isAfter(due)) {
+    final after = nextDue(d, recurrence, repeatDay: day);
+    if (!after.isAfter(d)) break;
+    d = after;
+  }
+  return d;
 }
 
 /// Next due date for a repeating task. Monthly/yearly clamp to the end of short months
 /// (Jan 31 -> Feb 28/29).
-DateTime nextDue(DateTime base, String recurrence) {
+DateTime nextDue(DateTime base, String recurrence, {int? repeatDay}) {
   final every = parseEvery(recurrence);
   if (every != null) {
     return switch (every.unit) {
       'day' => addDays(base, every.n),
       'week' => addDays(base, 7 * every.n),
-      _ => addMonthsClamped(base, every.n),
+      _ => addMonthsClamped(base, every.n, dayOfMonth: repeatDay),
     };
   }
   final on = parseOnDays(recurrence);
@@ -96,9 +115,9 @@ DateTime nextDue(DateTime base, String recurrence) {
     case 'weekly':
       return addDays(base, 7);
     case 'monthly':
-      return addMonthsClamped(base, 1);
+      return addMonthsClamped(base, 1, dayOfMonth: repeatDay);
     case 'yearly':
-      return addMonthsClamped(base, 12);
+      return addMonthsClamped(base, 12, dayOfMonth: repeatDay);
     default:
       return base;
   }
@@ -228,13 +247,23 @@ const List<String> kExpenseCategories = [
 
 const List<String> kIncomeCategories = ['Salary', 'Freelance', 'Gift', 'Other'];
 
-/// Parses a user-typed amount ("1,250.50", " 12 "). Returns null for invalid or non-positive values.
+/// Parses a user-typed amount ("1,250.50", " 12 "). A comma followed by one or two last digits is
+/// the decimal sign, as many keyboards type it ("12,50", "1.250,50"). Returns null for invalid or
+/// non-positive values.
 double? parseAmount(String input) {
-  final cleaned = input.trim().replaceAll(',', '').replaceAll(' ', '');
+  var cleaned = input.trim().replaceAll(' ', '');
+  if (RegExp(r'^[0-9.]*,[0-9]{1,2}$').hasMatch(cleaned)) {
+    cleaned = cleaned.replaceAll('.', '').replaceAll(',', '.');
+  } else {
+    cleaned = cleaned.replaceAll(',', '');
+  }
   final v = double.tryParse(cleaned);
   if (v == null || v.isNaN || v.isInfinite || v <= 0) return null;
   return (v * 100).roundToDouble() / 100;
 }
+
+/// An amount as text for an input field: no decimals when it is a whole number.
+String amountText(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
 
 // ---------------------------------------------------------------------------
 // Recurring expenses and income

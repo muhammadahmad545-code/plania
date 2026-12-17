@@ -26,6 +26,13 @@ DateTime? parseDayKey(String key) {
 /// A task due date without a time is stored at local midnight.
 bool hasTime(DateTime d) => d.hour != 0 || d.minute != 0;
 
+/// True when something from [start] to [end] touches [day]. An event that ends exactly at
+/// midnight belongs to the day before only.
+bool touchesDay(DateTime start, DateTime end, DateTime day) {
+  final from = dateOnly(day);
+  return start.isBefore(addDays(from, 1)) && (end.isAfter(from) || !start.isBefore(from));
+}
+
 /// Whole days from [from] to [to] (calendar days, ignores time of day).
 int daysBetween(DateTime from, DateTime to) {
   final a = DateTime.utc(from.year, from.month, from.day);

@@ -288,7 +288,12 @@ Future<void> _manageRecurring(BuildContext context, WidgetRef ref, RecurringRow 
 
 Future<void> _editBudget(BuildContext context, WidgetRef ref, DateTime month, Map<String, double> current) async {
   var category = kExpenseCategories.first;
-  final amount = TextEditingController(text: current[category]?.toStringAsFixed(0) ?? '');
+  String text(String c) {
+    final limit = current[c];
+    return limit == null ? '' : amountText(limit);
+  }
+
+  final amount = TextEditingController(text: text(category));
   await showFormSheet<void>(
     context,
     title: 'Monthly budget',
@@ -310,7 +315,7 @@ Future<void> _editBudget(BuildContext context, WidgetRef ref, DateTime month, Ma
                   selected: category == c,
                   onTap: () => setSheet(() {
                     category = c;
-                    amount.text = current[c]?.toStringAsFixed(0) ?? '';
+                    amount.text = text(c);
                   }),
                 ),
             ],
@@ -436,6 +441,7 @@ class _ExpenseEditorState extends ConsumerState<ExpenseEditor> {
     return EditorScaffold(
       title: widget.expense == null ? (_income ? 'Add income' : 'Add expense') : 'Edit entry',
       onSave: _saving ? null : _save,
+      values: () => [_amount.text, _desc.text, _income, _category, _date, _repeat],
       actions: [
         if (widget.expense != null) IconAction(icon: Icons.delete_outline_rounded, label: 'Delete entry', onPressed: _delete),
       ],

@@ -55,7 +55,7 @@ void main() {
         reminderAt: Value(due.subtract(const Duration(hours: 1))),
       ),
     );
-    await repo.setTaskDone(id, true);
+    await repo.setTaskDone(id, true, now: DateTime(2026, 1, 31, 10));
     var open = (await repo.allTasks()).where((t) => !t.isCompleted).toList();
     expect(open, hasLength(1));
     expect(open.single.dueDate, DateTime(2026, 2, 28, 9));

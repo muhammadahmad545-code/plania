@@ -10,18 +10,20 @@ import 'common.dart';
 import 'tasks.dart';
 
 /// Events that touch [day] (multi-day events show on each day), sorted by start.
-List<CalendarEventRow> eventsOn(List<CalendarEventRow> events, DateTime day) {
-  final start = dateOnly(day);
-  final end = addDays(start, 1);
-  return events.where((e) => e.startTime.isBefore(end) && !e.endTime.isBefore(start)).toList()
-    ..sort((a, b) {
-      if (a.isAllDay != b.isAllDay) return a.isAllDay ? -1 : 1;
-      return a.startTime.compareTo(b.startTime);
-    });
-}
+List<CalendarEventRow> eventsOn(List<CalendarEventRow> events, DateTime day) =>
+    events.where((e) => touchesDay(e.startTime, e.endTime, day)).toList()
+      ..sort((a, b) {
+        if (a.isAllDay != b.isAllDay) return a.isAllDay ? -1 : 1;
+        return a.startTime.compareTo(b.startTime);
+      });
 
-String eventTime(CalendarEventRow e) =>
-    e.isAllDay ? 'All day' : '${fmtTime(e.startTime)} – ${fmtTime(e.endTime)}';
+/// "9:00 AM – 10:00 AM", with the dates when it runs over several days.
+String eventTime(CalendarEventRow e) {
+  final severalDays = touchesDay(e.startTime, e.endTime, addDays(dateOnly(e.startTime), 1));
+  if (e.isAllDay) return severalDays ? 'All day, ${fmtDate(e.startTime)} – ${fmtDate(e.endTime)}' : 'All day';
+  if (severalDays) return '${fmtDate(e.startTime)} ${fmtTime(e.startTime)} – ${fmtDate(e.endTime)} ${fmtTime(e.endTime)}';
+  return '${fmtTime(e.startTime)} – ${fmtTime(e.endTime)}';
+}
 
 class EventRow extends StatelessWidget {
   const EventRow({super.key, required this.event});
@@ -306,6 +308,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
     return EditorScaffold(
       title: widget.event == null ? 'New event' : 'Edit event',
       onSave: _save,
+      values: () => [_title.text, _location.text, _notes.text, _date, _endDate, _start, _end, _allDay],
       actions: [
         if (widget.event != null) IconAction(icon: Icons.delete_outline_rounded, label: 'Delete event', onPressed: _delete),
       ],

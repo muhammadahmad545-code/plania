@@ -63,10 +63,11 @@ class BackgroundSync {
   /// Posts recurring entries that are due, then refreshes the widget.
   Future<void> catchUp() async {
     // Reminder actions ("Mark done", "Snooze") write from a background isolate that this
-    // connection does not hear about, so re-run the task queries.
+    // connection does not hear about, so re-run the task queries. Habits too: their "today"
+    // changes overnight.
     try {
       final db = _ref.read(dbProvider);
-      db.markTablesUpdated([db.tasks, db.taskCompletions]);
+      db.markTablesUpdated([db.tasks, db.taskCompletions, db.habits, db.habitLogs]);
     } catch (_) {}
     try {
       await _ref.read(repoProvider).postDueRecurring();

@@ -8,6 +8,7 @@ import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
 import android.os.Build
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -36,6 +37,10 @@ class MainActivity : FlutterFragmentActivity() {
             TodayWidget.save(this@MainActivity, call.argument<String>("json") ?: "{}")
             result.success(null)
           }
+          "hideInRecents" -> {
+            hideInRecents(call.arguments == true)
+            result.success(null)
+          }
           "pinWidget" -> result.success(pinWidget())
           "addTile" -> result.success(addTile())
           else -> result.notImplemented()
@@ -55,8 +60,21 @@ class MainActivity : FlutterFragmentActivity() {
   /** Reads the action once, so a configuration change does not open the editor again. */
   private fun takeActionFrom(intent: Intent?): String? {
     val action = intent?.getStringExtra(EXTRA_ACTION) ?: return null
+    // Reopened from the recent apps: Android sends the old intent again, the tap is long over.
+    if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
     intent.removeExtra(EXTRA_ACTION)
     return action
+  }
+
+  /** Android 13 can hide just the recent-apps picture; older versions block screenshots as well. */
+  private fun hideInRecents(hide: Boolean) {
+    if (Build.VERSION.SDK_INT >= 33) {
+      setRecentsScreenshotEnabled(!hide)
+    } else if (hide) {
+      window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    } else {
+      window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
   }
 
   private fun installShortcuts(): Boolean {

@@ -57,6 +57,13 @@ abstract final class QuickAccess {
     } catch (_) {}
   }
 
+  /// Keeps the app's content out of the recent-apps picture (used while the app lock is on).
+  static Future<void> hideInRecents(bool hide) async {
+    try {
+      await _channel.invokeMethod<void>('hideInRecents', hide);
+    } catch (_) {}
+  }
+
   static Future<void> updateWidget(Map<String, Object?> data) async {
     try {
       await _channel.invokeMethod<void>('updateWidget', {'json': jsonEncode(data)});

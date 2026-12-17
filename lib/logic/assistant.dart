@@ -56,7 +56,7 @@ class Assistant {
     final q = question.toLowerCase();
     // Words match at the start of a word, so "late" does not match "translate".
     bool has(List<String> words) => words.any((w) => RegExp('\\b${RegExp.escape(w)}').hasMatch(q));
-    if (has(['overdue', 'late', 'behind', 'missed'])) return AssistantTopic.overdue;
+    if (has(['overdue', 'behind', 'missed']) || RegExp(r'\blate\b').hasMatch(q)) return AssistantTopic.overdue;
     if (has(['spend', 'spent', 'expense', 'money', 'budget', 'income', 'cost', 'paid', 'finance'])) {
       return AssistantTopic.spending;
     }
@@ -106,12 +106,9 @@ class Assistant {
     return '• ${t.title}${bits.isEmpty ? '' : ' (${bits.join(', ')})'}';
   }
 
-  List<CalendarEventRow> _eventsOn(DateTime day) {
-    final start = dateOnly(day);
-    final end = addDays(start, 1);
-    return data.events.where((e) => e.startTime.isBefore(end) && !e.endTime.isBefore(start)).toList()
-      ..sort((a, b) => a.startTime.compareTo(b.startTime));
-  }
+  List<CalendarEventRow> _eventsOn(DateTime day) =>
+      data.events.where((e) => touchesDay(e.startTime, e.endTime, day)).toList()
+        ..sort((a, b) => a.startTime.compareTo(b.startTime));
 
   String _today() {
     final open = _open;
@@ -265,7 +262,7 @@ class Assistant {
     }
     final atRisk = rows.where((r) => r.cur >= 3 && !(data.habitDays[r.h.id]?.contains(todayKey) ?? false)).toList();
     if (atRisk.isNotEmpty) {
-      out.write('\n\nKeep the streak alive: ${atRisk.map((r) => r.h.name).join(', ')} still needs doing today.');
+      out.write('\n\nKeep the streak alive: ${atRisk.map((r) => r.h.name).join(', ')} still to do today.');
     }
     return out.toString();
   }
@@ -274,12 +271,14 @@ class Assistant {
     final open = data.goals.where((g) => !g.isCompleted).toList()..sort((a, b) => a.targetDate.compareTo(b.targetDate));
     final doneCount = data.goals.length - open.length;
     if (data.goals.isEmpty) return 'No goals yet. Add one under More > Goals.';
-    if (open.isEmpty) return 'All $doneCount goals are complete.';
+    if (open.isEmpty) return doneCount == 1 ? 'Your goal is complete.' : 'All $doneCount goals are complete.';
     final out = StringBuffer('${open.length} active ${open.length == 1 ? 'goal' : 'goals'}${doneCount > 0 ? ', $doneCount completed' : ''}.\n');
     for (final g in open) {
       final p = (goalProgress(milestones: g.milestones, manual: g.progress, completed: false) * 100).round();
       final days = daysBetween(now, g.targetDate);
-      final when = days < 0 ? '${-days} days past target' : (days == 0 ? 'due today' : '$days days left');
+      final when = days < 0
+          ? '${-days} ${days == -1 ? 'day' : 'days'} past target'
+          : (days == 0 ? 'due today' : '$days ${days == 1 ? 'day' : 'days'} left');
       out.write('\n• ${g.title}: $p%, $when');
     }
     final behind = open.where((g) {
@@ -332,7 +331,7 @@ class Assistant {
     if (data.notes.isEmpty) return 'You have no notes yet.';
     final pinned = data.notes.where((n) => n.isPinned).length;
     final withLists = data.notes.where((n) => decodeChecklist(n.checklist).any((i) => !i.done)).toList();
-    final out = StringBuffer('${data.notes.length} notes${pinned > 0 ? ', $pinned pinned' : ''}.');
+    final out = StringBuffer('${data.notes.length} ${data.notes.length == 1 ? 'note' : 'notes'}${pinned > 0 ? ', $pinned pinned' : ''}.');
     if (withLists.isNotEmpty) {
       out.write('\n\nChecklists with open items');
       for (final n in withLists.take(5)) {

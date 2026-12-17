@@ -266,10 +266,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     setState(() => _busy = true);
     try {
       final n = await Backup(ref.read(dbProvider)).import(text);
-      await Reminders.instance.syncAll(await ref.read(repoProvider).allTasks());
+      final repo = ref.read(repoProvider);
+      await repo.postDueRecurring();
+      await Reminders.instance.syncAll(await repo.allTasks());
       if (mounted) BToast.show(context, 'Imported $n items');
     } on BackupFormatException catch (e) {
       if (mounted) BToast.show(context, e.message);
+    } catch (_) {
+      // The import is one transaction, so a failure leaves the data as it was.
+      if (mounted) BToast.show(context, 'This backup could not be imported. Nothing was changed.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

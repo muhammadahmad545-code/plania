@@ -161,6 +161,7 @@ class _JournalEditorState extends ConsumerState<JournalEditor> {
     return EditorScaffold(
       title: widget.entry == null ? 'New entry' : 'Edit entry',
       onSave: _save,
+      values: () => [_title.text, _body.text, _mood, _date],
       actions: [
         if (widget.entry != null) IconAction(icon: Icons.delete_outline_rounded, label: 'Delete entry', onPressed: _delete),
       ],

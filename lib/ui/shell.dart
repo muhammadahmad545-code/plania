@@ -122,6 +122,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (_locked) WidgetsBinding.instance.addPostFrameCallback((_) => _unlock());
+    QuickAccess.hideInRecents(_locked);
   }
 
   @override
@@ -165,9 +166,11 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
   @override
   Widget build(BuildContext context) {
     final p = context.basalt;
+    ref.listen(settingsProvider.select((s) => s.appLock), (_, on) => QuickAccess.hideInRecents(on));
     return Stack(
       children: [
-        widget.child,
+        // Covered is not enough: screen readers and keyboards must not reach what is behind.
+        ExcludeFocus(excluding: _locked, child: ExcludeSemantics(excluding: _locked, child: widget.child)),
         if (_locked)
           Positioned.fill(
             child: Scaffold(

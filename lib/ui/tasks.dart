@@ -253,7 +253,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
             },
             message: _filter == _Filter.done ? null : 'Add a task with a due date, priority and reminder.',
             actionLabel: _filter == _Filter.done ? null : 'New task',
-            onAction: () => push(context, const TaskEditor()),
+            onAction: () => push(context, TaskEditor(initialCategory: _category)),
           )
         else
           ...sections,
@@ -312,16 +312,35 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
       _priority = t.priority.clamp(0, 3);
       _recurrence = isValidRecurrence(t.recurrence) ? t.recurrence : 'none';
       final r = t.reminderAt;
-      final base = _reminderBase();
-      if (r != null && base != null) {
-        final diff = base.difference(r).inMinutes;
-        if (_reminderOptions.any((o) => o.$2 == diff)) {
-          _reminder = diff;
-        } else {
-          _customReminder = r;
-        }
-      }
+      if (r != null) _loadReminder(r);
     }
+  }
+
+  void _loadReminder(DateTime r) {
+    final diff = _reminderBase()?.difference(r).inMinutes;
+    if (diff == null) return;
+    if (_reminderOptions.any((o) => o.$2 == diff)) {
+      _reminder = diff;
+      _customReminder = null;
+    } else {
+      _reminder = null;
+      _customReminder = r;
+    }
+  }
+
+  /// Moves the task to another day. The reminder moves with it; a snoozed one goes back to the
+  /// time that was set.
+  void _setDate(DateTime d) {
+    setState(() {
+      final old = _date;
+      if (old != null && _customReminder != null) {
+        final set = widget.task?.snoozedFrom;
+        if (set != null && _customReminder == widget.task?.reminderAt) _loadReminder(set);
+        final custom = _customReminder;
+        if (custom != null) _customReminder = addDays(custom, daysBetween(old, d));
+      }
+      _date = d;
+    });
   }
 
   @override
@@ -358,8 +377,10 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
         reminderAt = _customReminder;
       }
     }
+    final before = widget.task;
+    final sameReminder = reminderAt == before?.reminderAt;
     String? warning;
-    if (reminderAt != null) {
+    if (reminderAt != null && !sameReminder) {
       if (!reminderAt.isAfter(DateTime.now())) {
         warning = 'That reminder time has already passed';
       } else if (!await Reminders.instance.ensurePermission()) {
@@ -378,9 +399,15 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
         recurrence: Value(_recurrence),
         isRecurring: Value(_recurrence != 'none'),
         reminderAt: Value(reminderAt),
+        snoozedFrom: sameReminder ? const Value.absent() : const Value(null),
+        // A new date or repeat sets a new day of the month to keep.
+        repeatDay: due == before?.dueDate && _recurrence == before?.recurrence ? const Value.absent() : const Value(null),
       ),
-      id: widget.task?.id,
+      id: before?.id,
     );
+    // A subtask typed but not added yet counts too.
+    final typed = _newSub.text.trim();
+    if (typed.isNotEmpty) _pendingSubs.add(typed);
     for (final s in _pendingSubs) {
       await repo.addSubtask(id, s);
     }
@@ -430,6 +457,19 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
     return EditorScaffold(
       title: _editing ? 'Edit task' : 'New task',
       onSave: _saving ? null : _save,
+      values: () => [
+        _title.text,
+        _notes.text,
+        _newSub.text,
+        _date,
+        _time,
+        _priority,
+        _recurrence,
+        _category,
+        _reminder,
+        _customReminder,
+        _pendingSubs.length,
+      ],
       actions: [
         if (_editing) IconAction(icon: Icons.delete_outline_rounded, label: 'Delete task', onPressed: _delete),
       ],
@@ -473,7 +513,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
                 label: _date == null ? 'No date' : relativeDay(_date!),
                 onTap: () async {
                   final d = await pickDate(context, _date);
-                  if (d != null) setState(() => _date = d);
+                  if (d != null) _setDate(d);
                 },
                 onClear: _date == null
                     ? null
@@ -511,7 +551,7 @@ class _TaskEditorState extends ConsumerState<TaskEditor> {
               BChip(
                 label: label,
                 selected: _date != null && daysBetween(DateTime.now(), _date!) == offset,
-                onTap: () => setState(() => _date = addDays(dateOnly(DateTime.now()), offset)),
+                onTap: () => _setDate(addDays(dateOnly(DateTime.now()), offset)),
               ),
           ],
         ),

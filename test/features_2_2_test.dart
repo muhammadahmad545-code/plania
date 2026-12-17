@@ -203,7 +203,7 @@ void main() {
           reminderAt: Value(DateTime(2026, 11, 26, 9)),
         ),
       );
-      expect(await repo.markDoneFromReminder(id), ReminderOutcome.apply);
+      expect(await repo.markDoneFromReminder(id, now: DateTime(2026, 11, 26, 9, 5)), ReminderOutcome.apply);
       expect((await repo.task(id))!.isCompleted, isTrue);
       final tasks = await repo.allTasks();
       expect(tasks, hasLength(2));

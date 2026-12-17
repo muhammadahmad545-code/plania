@@ -46,7 +46,7 @@ class HomePage extends ConsumerWidget {
         final c = b.priority.compareTo(a.priority);
         return c != 0 ? c : a.dueDate!.compareTo(b.dueDate!);
       });
-    final doneToday = all.where((t) => t.parentId == null && t.isCompleted && sameDay(t.updatedAt, now)).length;
+    final doneToday = ref.watch(completionsProvider).list.where((c) => sameDay(c.completedAt, now)).length;
 
     final habits = ref.watch(habitsProvider).list.where((h) => h.isActive).toList();
     final days = ref.watch(habitDaysProvider);

@@ -66,15 +66,19 @@ class LifeRepo {
     return taskId;
   }
 
-  /// Completes or reopens a task. Completing a repeating task creates its next occurrence;
-  /// reopening it removes that occurrence again if it is still untouched.
-  Future<void> setTaskDone(String id, bool done) async {
-    final row = await task(id);
-    if (row == null || row.isCompleted == done) return;
-    final now = DateTime.now();
+  /// Completes or reopens a task. Completing a repeating task creates its next round, subtasks
+  /// included; reopening it removes that round again if it is still untouched.
+  Future<void> setTaskDone(String id, bool done, {DateTime? now}) async {
+    final n = now ?? DateTime.now();
+    final changed = <TaskRow>[];
+    TaskRow? unwanted;
+    // One transaction, so a completed repeating task can never be left without its next round.
     await db.transaction(() async {
+      final row = await task(id);
+      if (row == null || row.isCompleted == done) return;
       await (db.update(db.tasks)..where((t) => t.id.equals(id)))
-          .write(TasksCompanion(isCompleted: Value(done), updatedAt: Value(now)));
+          .write(TasksCompanion(isCompleted: Value(done), updatedAt: Value(n)));
+      changed.add((await task(id))!);
       if (row.parentId != null) return;
       if (done) {
         await db.into(db.taskCompletions).insert(
@@ -83,7 +87,7 @@ class LifeRepo {
                 taskId: id,
                 title: row.title,
                 category: Value(taskCategory(row.project)),
-                completedAt: now,
+                completedAt: n,
               ),
             );
       } else {
@@ -95,45 +99,91 @@ class LifeRepo {
             .getSingleOrNull();
         if (last != null) await (db.delete(db.taskCompletions)..where((c) => c.id.equals(last.id))).go();
       }
-    });
-    final updated = await task(id);
-    if (updated != null) await reminders.syncTask(updated);
-
-    final rec = row.recurrence;
-    if (rec == 'none' || row.parentId != null) return;
-    final base = row.dueDate ?? dateOnly(DateTime.now());
-    final next = nextDue(base, rec);
-    if (done) {
-      DateTime? nextReminder;
-      if (row.reminderAt != null) nextReminder = next.subtract(base.difference(row.reminderAt!));
-      await saveTask(
-        TasksCompanion(
-          title: Value(row.title),
-          description: Value(row.description),
-          dueDate: Value(next),
-          priority: Value(row.priority),
-          project: Value(row.project),
-          labels: Value(row.labels),
-          isRecurring: const Value(true),
-          recurrence: Value(rec),
-          reminderAt: Value(nextReminder),
-        ),
-      );
-    } else {
-      final spawned = await (db.select(db.tasks)
-            ..where(
-              (t) =>
-                  t.title.equals(row.title) &
-                  t.recurrence.equals(rec) &
-                  t.isCompleted.equals(false) &
-                  t.dueDate.equals(next) &
-                  t.parentId.isNull(),
-            ))
-          .get();
-      for (final s in spawned) {
-        if (s.id != id) await deleteTask(s.id);
+      if (row.recurrence == 'none' || !isValidRecurrence(row.recurrence)) return;
+      if (done) {
+        final next = await _startNextRound(row, n);
+        if (next != null) changed.add(next);
+      } else {
+        final next = await _nextRoundOf(row);
+        if (next != null && !next.isCompleted && next.updatedAt == next.createdAt) unwanted = next;
       }
+    });
+    for (final t in changed) {
+      await reminders.syncTask(t);
     }
+    final extra = unwanted;
+    if (extra != null) await deleteTask(extra.id);
+  }
+
+  /// The next round of a task has an id made from the task's own, so it is created only once and
+  /// can be found again.
+  static String nextRoundId(String taskId) => _uuid.v5('6ba7b811-9dad-11d1-80b4-00c04fd430c8', 'plania:next:$taskId');
+
+  Future<TaskRow?> _startNextRound(TaskRow row, DateTime now) async {
+    final nextId = nextRoundId(row.id);
+    if (await task(nextId) != null) return null;
+    final base = row.dueDate ?? dateOnly(now);
+    final due = nextRound(base, row.recurrence, now, repeatDay: row.repeatDay);
+    // A snooze moves one reminder only: later rounds go back to the time that was set.
+    final reminder = row.snoozedFrom ?? row.reminderAt;
+    await db.into(db.tasks).insert(
+          TasksCompanion.insert(
+            id: nextId,
+            userId: kLocalUserId,
+            title: row.title,
+            description: Value(row.description),
+            dueDate: Value(due),
+            priority: Value(row.priority),
+            project: Value(row.project),
+            labels: Value(row.labels),
+            isRecurring: const Value(true),
+            recurrence: Value(row.recurrence),
+            reminderAt: Value(reminder == null ? null : due.subtract(base.difference(reminder))),
+            repeatDay: Value(repeatsByMonth(row.recurrence) ? row.repeatDay ?? base.day : null),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    final subtasks = await (db.select(db.tasks)
+          ..where((t) => t.parentId.equals(row.id))
+          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+        .get();
+    for (var i = 0; i < subtasks.length; i++) {
+      // A second apart, so they keep their order.
+      final at = now.add(Duration(seconds: i));
+      await db.into(db.tasks).insert(
+            TasksCompanion.insert(
+              id: newId(),
+              userId: kLocalUserId,
+              title: subtasks[i].title,
+              description: Value(subtasks[i].description),
+              priority: Value(subtasks[i].priority),
+              parentId: Value(nextId),
+              createdAt: at,
+              updatedAt: at,
+            ),
+          );
+    }
+    return task(nextId);
+  }
+
+  Future<TaskRow?> _nextRoundOf(TaskRow row) async {
+    final known = await task(nextRoundId(row.id));
+    if (known != null) return known;
+    // Rounds created before 2.5.1 have an id of their own: same task, created at the same moment.
+    final done = row.updatedAt;
+    return (db.select(db.tasks)
+          ..where(
+            (t) =>
+                t.title.equals(row.title) &
+                t.recurrence.equals(row.recurrence) &
+                t.isCompleted.equals(false) &
+                t.parentId.isNull() &
+                t.id.equals(row.id).not() &
+                t.createdAt.isBetweenValues(done, done.add(const Duration(seconds: 5))),
+          )
+          ..limit(1))
+        .getSingleOrNull();
   }
 
   Future<void> deleteTask(String id) async {
@@ -192,18 +242,22 @@ class LifeRepo {
 
   /// "Mark done" from a reminder notification. Completes the task (a repeating one schedules its
   /// next round) unless the notification is stale.
-  Future<ReminderOutcome> markDoneFromReminder(String taskId) async {
+  Future<ReminderOutcome> markDoneFromReminder(String taskId, {DateTime? now}) async {
     final outcome = reminderOutcome(await task(taskId));
-    if (outcome == ReminderOutcome.apply) await setTaskDone(taskId, true);
+    if (outcome == ReminderOutcome.apply) await setTaskDone(taskId, true, now: now);
     if (outcome == ReminderOutcome.alreadyDone) await reminders.cancelTask(taskId);
     return outcome;
   }
 
   /// "Snooze 10 min" from a reminder notification: moves the reminder, which reschedules it.
   Future<ReminderOutcome> snoozeFromReminder(String taskId, DateTime now, {Duration by = kSnooze}) async {
-    final outcome = reminderOutcome(await task(taskId));
+    final row = await task(taskId);
+    final outcome = reminderOutcome(row);
     if (outcome == ReminderOutcome.apply) {
-      await saveTask(TasksCompanion(reminderAt: Value(now.add(by))), id: taskId);
+      await saveTask(
+        TasksCompanion(reminderAt: Value(now.add(by)), snoozedFrom: Value(row?.snoozedFrom ?? row?.reminderAt)),
+        id: taskId,
+      );
     }
     return outcome;
   }

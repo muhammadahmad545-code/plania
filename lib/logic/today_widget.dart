@@ -3,8 +3,8 @@ import 'dates.dart';
 
 /// Data for the "Today" home-screen widget.
 ///
-/// The widget runs without the app, so it gets a snapshot for today and tomorrow (keyed by
-/// day) plus the next few events with their times. At midnight it switches to tomorrow's
+/// The widget runs without the app, so it gets a snapshot for each of the next seven days (keyed
+/// by day) plus the next few events with their times. At midnight it switches to the next
 /// snapshot on its own, and it picks the next event that has not ended yet, so it stays right
 /// even if Plania is not opened. While the app lock is on, titles are left out: only counts
 /// and times are shown on the home screen.
@@ -38,12 +38,11 @@ Map<String, Object?> todayWidgetData({
 
   final upcoming = events.where((e) => e.endTime.isAfter(now)).toList()
     ..sort((a, b) => a.startTime.compareTo(b.startTime));
-  final tomorrow = addDays(today, 1);
   return {
     'v': 1,
     'locked': locked,
     'habitsTotal': active.length,
-    'days': {dayKey(today): day(today), dayKey(tomorrow): day(tomorrow)},
+    'days': {for (var i = 0; i < 7; i++) dayKey(addDays(today, i)): day(addDays(today, i))},
     'events': [
       for (final e in upcoming.take(8))
         {

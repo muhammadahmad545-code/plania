@@ -199,10 +199,13 @@ class Reminders implements ReminderScheduler {
   @override
   Future<void> cancelTask(String taskId) => _cancel(idForTask(taskId));
 
-  /// Re-registers every pending task reminder (after start-up and after a backup import).
+  /// Re-registers every pending task reminder (after start-up and after a backup import). Open
+  /// tasks whose reminder already fired are left alone, so a notification still waiting to be
+  /// read stays there.
   Future<void> syncAll(List<TaskRow> tasks) async {
     for (final t in tasks) {
-      if (t.reminderAt != null) await syncTask(t);
+      final at = t.reminderAt;
+      if (at != null && (t.isCompleted || at.isAfter(DateTime.now()))) await syncTask(t);
     }
   }
 

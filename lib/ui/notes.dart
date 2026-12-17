@@ -146,7 +146,7 @@ class _Item {
   bool done;
 }
 
-/// Note editor. Changes are saved when you leave the screen.
+/// Note editor. Changes are saved when you leave the screen or the app.
 class NoteEditor extends ConsumerStatefulWidget {
   const NoteEditor({super.key, this.note});
 
@@ -156,7 +156,7 @@ class NoteEditor extends ConsumerStatefulWidget {
   ConsumerState<NoteEditor> createState() => _NoteEditorState();
 }
 
-class _NoteEditorState extends ConsumerState<NoteEditor> {
+class _NoteEditorState extends ConsumerState<NoteEditor> with WidgetsBindingObserver {
   late final TextEditingController _title = TextEditingController(text: widget.note?.title ?? '');
   late final TextEditingController _body = TextEditingController(text: widget.note?.content ?? '');
   late final List<_Item> _items = [
@@ -166,8 +166,28 @@ class _NoteEditorState extends ConsumerState<NoteEditor> {
   int? _focusItem;
   bool _deleted = false;
 
+  // The note in the database: null until a new one is first saved.
+  late String? _id = widget.note?.id;
+  late (String, String, String, bool)? _saved =
+      widget.note == null ? null : (widget.note!.title, widget.note!.content, widget.note!.checklist, widget.note!.isPinned);
+  // Saves run one after the other, so a new note is never added twice.
+  Future<void> _writes = Future.value();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Android may close the app while it is in the background.
+    if (state == AppLifecycleState.paused) _persist(leaving: false);
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _title.dispose();
     _body.dispose();
     for (final i in _items) {
@@ -178,24 +198,28 @@ class _NoteEditorState extends ConsumerState<NoteEditor> {
 
   String get _checklist => encodeChecklist([for (final i in _items) CheckItem(i.controller.text, done: i.done)]);
 
-  void _persist() {
+  void _persist({required bool leaving}) {
     if (_deleted) return;
     final repo = ref.read(repoProvider);
-    final n = widget.note;
+    final pinned = _pinned;
     final title = _title.text.trim();
     final body = _body.text.trimRight();
     final list = _checklist;
     final empty = title.isEmpty && body.trim().isEmpty && list.isEmpty;
-    if (n == null) {
-      if (!empty) repo.saveNote(title: title, content: body, checklist: list, pinned: _pinned);
-      return;
-    }
     if (empty) {
-      repo.deleteNote(n.id);
+      if (!leaving) return;
+      _writes = _writes.then((_) async {
+        final id = _id;
+        if (id != null) await repo.deleteNote(id);
+      });
       return;
     }
-    if (title == n.title && body == n.content && list == n.checklist && _pinned == n.isPinned) return;
-    repo.saveNote(id: n.id, title: title, content: body, checklist: list, pinned: _pinned);
+    final now = (title, body, list, pinned);
+    if (now == _saved) return;
+    _saved = now;
+    _writes = _writes.then((_) async {
+      _id = await repo.saveNote(id: _id, title: title, content: body, checklist: list, pinned: pinned);
+    });
   }
 
   /// Shares the note as plain text: title, body, then the checklist.
@@ -237,7 +261,10 @@ class _NoteEditorState extends ConsumerState<NoteEditor> {
     final ok = await bConfirm(context, title: 'Delete note?', confirmLabel: 'Delete', danger: true);
     if (!ok || !mounted) return;
     _deleted = true;
-    if (widget.note != null) await ref.read(repoProvider).deleteNote(widget.note!.id);
+    final repo = ref.read(repoProvider);
+    await _writes;
+    final id = _id;
+    if (id != null) await repo.deleteNote(id);
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -254,7 +281,7 @@ class _NoteEditorState extends ConsumerState<NoteEditor> {
     );
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _persist();
+        if (didPop) _persist(leaving: true);
       },
       child: Scaffold(
         appBar: AppBar(

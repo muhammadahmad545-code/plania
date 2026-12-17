@@ -49,7 +49,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'lifeos_ai'));
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -91,6 +91,13 @@ class AppDatabase extends _$AppDatabase {
             final existing = await _existingTables();
             if (!existing.contains('task_completions')) await m.createTable(taskCompletions);
             if (existing.contains('tasks')) await backfillTaskCompletions();
+          }
+          if (from < 8) {
+            // 2.5.1: snoozes and short months no longer change later rounds of a repeating task.
+            if ((await _existingTables()).contains('tasks')) {
+              await m.addColumn(tasks, tasks.snoozedFrom);
+              await m.addColumn(tasks, tasks.repeatDay);
+            }
           }
         },
       );

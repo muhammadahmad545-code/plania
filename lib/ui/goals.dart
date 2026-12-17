@@ -158,6 +158,7 @@ class _GoalEditorState extends ConsumerState<GoalEditor> {
     return EditorScaffold(
       title: widget.goal == null ? 'New goal' : 'Edit goal',
       onSave: _save,
+      values: () => [_title.text, _desc.text, _newMilestone.text, _target, _manual, _completed, encodeMilestones(_milestones)],
       actions: [
         if (widget.goal != null) IconAction(icon: Icons.delete_outline_rounded, label: 'Delete goal', onPressed: _delete),
       ],
