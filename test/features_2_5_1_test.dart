@@ -1,7 +1,9 @@
+import 'package:basalt/basalt.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart' hide Table, Column;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plania/app.dart';
 import 'package:plania/data/database.dart';
 import 'package:plania/data/repo.dart';
 import 'package:plania/logic/assistant.dart';
@@ -130,6 +132,7 @@ void main() {
         );
     await tester.pumpWidget(
       MaterialApp(
+        theme: basaltTheme(Brightness.light, kAccent),
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(onPressed: () => push(context, form()), child: const Text('Open')),
